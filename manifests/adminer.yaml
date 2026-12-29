@@ -17,7 +17,7 @@ spec:
           image: adminer
           ports:
           - containerPort: 8080
----
+--- # Service
 apiVersion: "v1"
 kind: Service
 metadata:
@@ -30,3 +30,21 @@ spec:
       targetPort: 8080
   type: ClusterIP
    
+--- # Ingress
+apiVersion: "networking.k8s.io/v1"
+kind: Ingress
+metadata:
+  name: ingress-adminer
+spec:
+  ingressClassName: "traefik"
+  rules:
+    - host: panel.localhost
+      http:
+        paths:
+        - path: /
+          pathType: Prefix
+          backend:
+            service:
+              name: service-adminer 
+              port:
+                number: 8080
