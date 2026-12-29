@@ -1,0 +1,74 @@
+# Deployment
+
+apiVersion: "apps/v1"
+kind: Deployment
+metadata:
+  name: deployment-postgres
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres 
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: db
+          env:
+            - name: POSTGRES_PASSWORD_FILE
+              value: /run/secrets/postgres/postgres_password
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: db-config
+                  key: user
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: db-config
+                  key: name
+
+
+          image: postgres:19
+          volumeMounts:
+            - name: postgres-pass
+              mountPath: /run/secrets/postgres/
+
+            - name: volume-postgres
+              mountPath: /var/lib/postgresql/
+
+      volumes:
+        - name: postgres-pass
+          secret:
+            secretName: postgres-pass
+        - name: volume-postgres
+          persistentVolumeClaim:
+            claimName: volume-postgres
+
+--- # Service
+
+apiVersion: "v1"
+kind: Service
+metadata:
+  name: service-postgres
+spec:
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+  type: ClusterIP
+
+--- # Volume
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: volume-postgres
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: standard 

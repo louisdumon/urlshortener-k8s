@@ -1,0 +1,65 @@
+apiVersion: "apps/v1"
+kind: Deployment
+metadata:
+  name: deployment-shortener
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: shortener
+  template:
+    metadata:
+      labels:
+        app: shortener
+    spec:
+      imagePullSecrets:
+        - name: ghcr
+      containers:
+        - name: shortener
+          image: ghcr.io/louisdumon/shortener:591dcdb900a59e16094c13b36c2d65791997df4c
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DB_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: db-config
+                  key: user
+
+            - name: DB_HOST
+              value: service-postgres
+
+            - name: DB_PORT
+              value: "5432"
+
+            - name: DB_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: db-config
+                  key: name
+
+            - name: DB_PASSWORD_FILE
+              value: /run/secrets/postgres/postgres_password
+
+          volumeMounts:
+            - name: postgres-pass
+              mountPath: /run/secrets/postgres/
+      volumes:
+        - name: postgres-pass
+          secret:
+            secretName: postgres-pass
+
+
+---
+apiVersion: "v1"
+kind: Service
+metadata:
+  name: service-shortener
+spec:
+  selector:
+    app: shortener
+  ports:
+    - port: 8000
+      targetPort: 8000
+  type: ClusterIP
+     
