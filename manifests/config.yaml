@@ -3,5 +3,5 @@ kind: ConfigMap
 metadata:
   name: db-config
 data:
-  user: cooluser
-  name: cooldbname
+  user: postgres
+  name: postgres

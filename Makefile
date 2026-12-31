@@ -8,13 +8,17 @@ secrets/postgres_password:
 secrets/ghcr_token:
 	@echo "Create $@ with a github classic PAT with (read:packages) access"
 
-traefik:
-	helm repo add traefik https://traefik.github.io/charts --force-update
-	helm upgrade --install traefik traefik/traefik -f traefik-values.yaml
 
 cluster:
-	@kind get clusters | grep -qx $(CLUSTER) || kind create cluster --name $(CLUSTER) --config kind-config.yaml
+	@kind get clusters | grep -qx $(CLUSTER) || kind create cluster --name $(CLUSTER) --config cfg-kind.yaml
 
+monitoring: cluster
+	helm repo add prometheus-community https://prometheus-community.github.io/helm-charts --force-update
+	helm upgrade --install monitoring prometheus-community/kube-prometheus-stack -n monitoring --create-namespace -f cfg-prometheus.yaml
+
+traefik: cluster
+	helm repo add traefik https://traefik.github.io/charts --force-update
+	helm upgrade --install traefik traefik/traefik -f cfg-traefik.yaml
 
 up: secrets/postgres_password secrets/ghcr_token cluster traefik
 	kubectl create secret generic postgres-pass --from-file=postgres_password=secrets/postgres_password --dry-run=client -o yaml | kubectl apply -f -
